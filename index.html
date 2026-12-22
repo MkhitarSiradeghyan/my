@@ -105,12 +105,12 @@ function onSquare(sq){
  if(busy||game.isGameOver()||!activeSide())return;
  const piece=game.get(sq);
  if(selected&&targets.some(m=>m.to===sq)){
-  const move=game.move({from:selected,to:sq,promotion:"q"});if(move){lastMove={from:move.from,to:move.to};selected=null;targets=[];afterPlayerMove();return}
+  const move=game.move({from:selected,to:sq});if(move){lastMove={from:move.from,to:move.to};selected=null;targets=[];afterPlayerMove();return}
  }
  if(piece&&piece.color===playerColor){selected=sq;targets=game.moves({square:sq,verbose:true});}else{selected=null;targets=[]}
  renderBoard();
 }
-function uciToMove(s){return {from:s.slice(0,2),to:s.slice(2,4),promotion:s[4]||"q"}}
+function uciToMove(s){const move={from:s.slice(0,2),to:s.slice(2,4)};if(s.length>4)move.promotion=s[4];return move}
 function setBusy(v){busy=v;document.body.classList.toggle("loading",v);$("hintBtn").disabled=v;$("analyzeBtn").disabled=v}
 async function engineRequest(fen,depth){
  const url="https://stockfish.online/api/s/v2.php?fen="+encodeURIComponent(fen)+"&depth="+depth;
