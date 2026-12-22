@@ -30,6 +30,7 @@
   <nav class="tabs">
    <button class="tab active" data-tab="coach">Coach</button>
    <button class="tab" data-tab="profile">Chess.com</button>
+   <button class="tab" data-tab="mentor">Mentor</button>
    <button class="tab" data-tab="progress">Progress</button>
    <button class="tab" data-tab="settings">Settings</button>
   </nav>
@@ -48,6 +49,42 @@
    <div id="chessNotice" class="notice">Imports your latest public games and stores them in this browser.</div>
    <div class="stats"><div class="stat"><b id="gamesCount">0</b><span>Imported games</span></div><div class="stat"><b id="winsCount">0</b><span>Wins</span></div><div class="stat"><b id="ratingValue">—</b><span>Latest rating</span></div></div>
    <div class="games" id="gamesList"></div>
+  </section>
+  <section class="section" id="mentor">
+   <h2>Your personal chess mentor</h2>
+   <p>Guided practice built around your current position and Stockfish analysis. Your answers and training history stay in this browser.</p>
+   <div class="stats">
+    <div class="stat"><b id="mentorTarget">1500</b><span>Target rating</span></div>
+    <div class="stat"><b id="mentorAttempts">0</b><span>Practice attempts</span></div>
+    <div class="stat"><b id="mentorAccuracy">—</b><span>Top-move match</span></div>
+   </div>
+   <div class="field"><select id="mentorTopic">
+    <option value="position">Current position · Think before moving</option>
+    <option value="blunder">Blunder prevention · Opponent's threats</option>
+    <option value="calculation">Calculation · Candidate moves</option>
+    <option value="french">French Defense · Opening plans</option>
+    <option value="endgame">Endgames · King and pawn activity</option>
+   </select></div>
+   <div class="field"><select id="mentorStyle">
+    <option value="adaptive">Adaptive coach</option><option value="strict">Strict trainer</option><option value="friendly">Supportive mentor</option><option value="professional">Professional coach</option>
+   </select></div>
+   <div class="box">
+    <strong id="mentorPromptTitle">Your first coaching session</strong>
+    <p id="mentorPrompt">Choose a topic and start a session. The mentor will use the current board position and engine analysis where relevant.</p>
+    <div class="small" id="mentorContext">Step 1 · Select a topic. Step 2 · Start the session. Step 3 · Explain your thinking before revealing the engine move.</div>
+   </div>
+   <div class="field"><textarea id="mentorAnswer" rows="3" placeholder="Write your candidate move (SAN, e.g. Nf3, or UCI, e.g. e2e4) and briefly explain your idea…"></textarea></div>
+   <div class="boardtools">
+    <button id="startMentor" class="primary">Start coaching</button>
+    <button id="submitMentor">Check my answer</button>
+    <button id="revealMentor" class="quiet">Show engine idea</button>
+   </div>
+   <div class="box"><strong>Coach feedback</strong><p id="mentorFeedback">Your feedback will appear here after you submit an answer.</p></div>
+   <div class="box">
+    <strong>Training library</strong>
+    <p id="mentorLesson">French Defense: learn the pawn structure and plans, not just memorized moves. In the Advance Variation, Black typically challenges White's center with …c5 and …f6 when the position allows it. Develop pieces before launching an attack.</p>
+   </div>
+   <div class="notice warn" id="mentorLimit">This is the first engine-grounded coaching version. It provides guided questions, move validation and persistent practice statistics. A conversational AI model is not connected yet; adding one requires a secure backend and an API key.</div>
   </section>
   <section class="section" id="progress">
    <h2>Your training record</h2><p>Saved locally in this browser. Import Chess.com games to build a broader picture.</p>
@@ -205,6 +242,85 @@ $("exportPgn").onclick=()=>{const blob=new Blob([game.pgn({newline:"\n"})],{type
 $("closeModal").onclick=()=>$("modal").style.display="none";
 $("confirmModal").onclick=()=>$("modal").style.display="none";
 if(saved.username)$("chessUser").value=saved.username;
+
+/* Guided mentor v1: engine-grounded practice, with local learning memory. */
+saved.mentor = saved.mentor || {attempts:[],target:1500,style:"adaptive"};
+let mentorSession=null;
+const mentorLessons={
+ position:"Use a repeatable scan: checks, captures, threats. Then identify your opponent's most forcing reply before choosing a move.",
+ blunder:"Before every move, ask: what changed after my opponent's last move? What is attacked, what is undefended, and what forcing move does the opponent have?",
+ calculation:"Choose 2–3 candidate moves. For each, calculate the opponent's strongest reply, not the reply you hope they play. Stop only when the position becomes quiet.",
+ french:"French Defense: understand the central tension. In many Advance structures, Black challenges the center with …c5; …f6 can be a later lever. Develop pieces and watch the d4/e5 pawn chain. Plans depend on the exact position.",
+ endgame:"In king-and-pawn endings, activate your king, count tempi, and calculate pawn races before pushing. The king is an active piece, not a spectator."
+};
+function renderMentorStats(){
+ const a=saved.mentor.attempts||[], good=a.filter(x=>x.match).length;
+ $("mentorAttempts").textContent=a.length;
+ $("mentorAccuracy").textContent=a.length?Math.round(good/a.length*100)+"%":"—";
+ $("mentorTarget").textContent=saved.mentor.target||1500;
+ $("mentorStyle").value=saved.mentor.style||"adaptive";
+}
+$("mentorTopic").onchange=()=>{$("mentorLesson").textContent=mentorLessons[$("mentorTopic").value]||mentorLessons.position};
+$("mentorStyle").onchange=()=>{saved.mentor.style=$("mentorStyle").value;persist()};
+$("startMentor").onclick=async()=>{
+ const topic=$("mentorTopic").value;
+ $("mentorPromptTitle").textContent="Think like a chess player";
+ $("mentorPrompt").textContent="Look at the board. First identify the opponent's last-move threat. Then choose one candidate move and explain what you expect the opponent to do. Do not guess quickly.";
+ $("mentorContext").textContent="Topic: "+topic+". Current position: "+game.fen();
+ $("mentorFeedback").textContent="Your turn. Enter a candidate move (SAN or UCI) and your reasoning. The engine answer stays hidden until you submit.";
+ mentorSession={fen:game.fen(),topic,analysis:null,submitted:false};
+ if(topic==="french"||topic==="endgame"){
+   $("mentorPrompt").textContent=mentorLessons[topic]+"\n\nApply this idea to the current board if the position is relevant. Otherwise, describe the plan in your own words.";
+ }
+ try{
+  $("startMentor").disabled=true;
+  const d=await engineRequest(mentorSession.fen,Number($("depthSelect").value));
+  mentorSession.analysis=d;
+  $("mentorContext").textContent="Position captured. Engine analysis ready at depth "+$("depthSelect").value+". Now submit your own candidate before revealing the answer.";
+ }catch(e){
+  $("mentorContext").textContent="Engine is unavailable right now. You can still answer conceptually; engine move checking will be unavailable until the service reconnects.";
+ }finally{$("startMentor").disabled=false}
+};
+function normalizeMoveInput(value,fen){
+ const raw=value.trim().split(/[\\s,;]+/)[0];if(!raw)return null;
+ const c=new Chess(fen);
+ try{
+  if(/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(raw)){
+   const m=c.move(uciToMove(raw.toLowerCase()));return m?{uci:raw.toLowerCase(),san:m.san}:null;
+  }
+  const m=c.move(raw);return m?{uci:m.from+m.to+(m.promotion||""),san:m.san}:null;
+ }catch(e){return null}
+}
+$("submitMentor").onclick=()=>{
+ if(!mentorSession){$("mentorFeedback").textContent="Start a coaching session first.";return}
+ const answer=$("mentorAnswer").value.trim();
+ if(!answer){$("mentorFeedback").textContent="Enter a candidate move and a short explanation first.";return}
+ const parsed=normalizeMoveInput(answer,mentorSession.fen);
+ if(!parsed){$("mentorFeedback").textContent="I couldn't recognize that as a legal move in this position. Try SAN (Nf3) or UCI (e2e4). Recheck whose turn it is.";return}
+ const best=mentorSession.analysis?.bestmove?.split(" ")[1]?.toLowerCase();
+ const match=!!best&&parsed.uci===best;
+ const record={date:new Date().toISOString(),topic:mentorSession.topic,move:parsed.san,match};
+ saved.mentor.attempts.unshift(record);saved.mentor.attempts=saved.mentor.attempts.slice(0,200);persist();renderMentorStats();
+ if(!mentorSession.analysis){
+  $("mentorFeedback").textContent="Your move "+parsed.san+" is legal. The engine could not be reached, so I cannot honestly grade its strength. Your reasoning: "+answer;
+ }else if(match){
+  $("mentorFeedback").textContent="Good calculation: "+parsed.san+" matches Stockfish's top move at the selected search depth. Now explain the opponent's strongest reply and what your move improves.";
+ }else{
+  const bestSan=normalizeMoveInput(best,mentorSession.fen)?.san||best;
+  $("mentorFeedback").textContent="Your move "+parsed.san+" is legal, but Stockfish prefers "+bestSan+". That does not automatically make your move a blunder. Compare the two ideas: what does the engine move defend, attack or improve?";
+ }
+ mentorSession.submitted=true;
+};
+$("revealMentor").onclick=()=>{
+ if(!mentorSession){$("mentorFeedback").textContent="Start a coaching session first.";return}
+ if(!mentorSession.analysis){$("mentorFeedback").textContent="No engine line is available. Retry after the Stockfish service is reachable.";return}
+ const best=mentorSession.analysis.bestmove.split(" ")[1];
+ const bestSan=normalizeMoveInput(best,mentorSession.fen)?.san||best;
+ const pv=mentorSession.analysis.continuation||"No continuation supplied.";
+ $("mentorFeedback").textContent="Engine's top move: "+bestSan+". Principal variation (UCI): "+pv+". Evaluation: "+fmtEval(mentorSession.analysis)+". Your next task: explain why the opponent's strongest reply does not refute this move.";
+};
+renderMentorStats();
+
 renderProgress();newGame();
 </script>
 </body>
