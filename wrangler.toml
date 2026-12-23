@@ -1,0 +1,7 @@
+name = "personal-chess-coach-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-23"
+workers_dev = true
+
+[vars]
+OPENAI_MODEL = "gpt-6.3-astra"
