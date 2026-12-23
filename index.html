@@ -37,6 +37,11 @@
 .chat-tools button{font-size:12px;padding:7px 10px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.chat-panel{min-height:520px;max-height:72vh}.boardwrap{max-width:590px}}
 @media(max-width:480px){.chat-panel{min-height:480px}.chat-head{padding:15px}.chat-messages{padding:12px}.chat-compose{padding:10px}.sq{font-size:clamp(20px,8vw,39px)}}
+
+.chat-tools #configureChat{border-style:dashed;color:var(--muted)}
+#apiSetupModal .modal{max-width:520px}
+#apiSetupModal label{display:block;margin:8px 0 3px}
+#apiSetupModal .field{margin:6px 0 12px}
 </style>
 </head>
 <body>
@@ -62,7 +67,7 @@
    <p>Обсуждайте позиции, партии, планы и ошибки. Тренер помогает думать, а не просто называет лучший ход.</p>
    <div class="chat-status"><i class="dot"></i><span id="chatConnection">Чат готов · подключение AI пока не настроено</span></div>
    <div class="chat-tools">
-    <button id="askPosition">Разобрать позицию</button><button id="askLastMove">Обсудить последний ход</button><button id="askTraining">План тренировок</button>
+    <button id="askPosition">Разобрать позицию</button><button id="askLastMove">Обсудить последний ход</button><button id="askTraining">План тренировок</button><button id="configureChat">Настроить подключение</button>
    </div>
   </div>
   <div class="chat-messages" id="chatMessages" aria-live="polite">
@@ -154,6 +159,19 @@
 </div>
 <div class="modalback" id="modal">
  <div class="modal"><button class="close quiet" id="closeModal">✕</button><h3 id="modalTitle">New game</h3><p id="modalText">Start a new game?</p><div class="field"><button class="primary" id="confirmModal">Continue</button></div></div>
+</div>
+<div class="modalback" id="apiSetupModal">
+ <div class="modal">
+  <button class="close quiet" id="closeApiSetup">✕</button>
+  <h3>Подключение личного тренера</h3>
+  <p>Введите адрес Cloudflare Worker и отдельный код доступа. Ключ OpenAI сюда вводить не нужно.</p>
+  <label class="small" for="apiUrl">Адрес сервера</label>
+  <div class="field"><input id="apiUrl" placeholder="https://personal-chess-coach-api.…workers.dev"></div>
+  <label class="small" for="apiToken">Код доступа к тренеру</label>
+  <div class="field"><input id="apiToken" type="password" placeholder="APP_ACCESS_TOKEN" autocomplete="off"></div>
+  <div class="field"><button id="testApi" class="primary">Проверить и сохранить</button></div>
+  <div id="apiSetupNotice" class="notice">Сначала разверните backend по инструкции в репозитории.</div>
+ </div>
 </div>
 <script type="module">
 import { Chess } from "https://esm.sh/chess.js@1.4.0";
@@ -368,9 +386,11 @@ $("revealMentor").onclick=()=>{
 };
 renderMentorStats();
 
-renderProgress();newGame();\n
-/* Chat-first Russian interface. The protected AI endpoint must be deployed separately. */
+renderProgress();newGame();
+
+/* Russian chat connected to the protected Cloudflare Worker. */
 const chatHistory=JSON.parse(localStorage.getItem("pcc-chat")||"[]");
+let apiConfig=JSON.parse(localStorage.getItem("pcc-api-config")||"null");
 function addChatMessage(role,text,save=true){
  const host=$("chatMessages"),node=document.createElement("div");
  node.className="chat-message "+(role==="user"?"user":"coach");
@@ -379,27 +399,72 @@ function addChatMessage(role,text,save=true){
  if(save){chatHistory.push({role,text});while(chatHistory.length>80)chatHistory.shift();localStorage.setItem("pcc-chat",JSON.stringify(chatHistory))}
 }
 chatHistory.forEach(m=>addChatMessage(m.role,m.text,false));
+function openApiSetup(){
+ $("apiUrl").value=apiConfig?.url||"";
+ $("apiToken").value=apiConfig?.token||"";
+ $("apiSetupModal").style.display="flex";
+}
+$("configureChat").onclick=openApiSetup;
+$("closeApiSetup").onclick=()=>$("apiSetupModal").style.display="none";
+$("testApi").onclick=async()=>{
+ const url=$("apiUrl").value.trim().replace(/\/+$/,"");
+ const token=$("apiToken").value.trim();
+ if(!/^https:\/\//.test(url)||!token){$("apiSetupNotice").textContent="Укажите HTTPS-адрес Worker и код доступа.";return}
+ $("testApi").disabled=true;$("apiSetupNotice").textContent="Проверяю сервер…";
+ try{
+  const res=await fetch(url+"/health");
+  const health=await res.json();
+  if(!res.ok||!health.ok||!health.configured)throw new Error("Worker доступен, но секреты OPENAI_API_KEY или APP_ACCESS_TOKEN ещё не настроены.");
+  apiConfig={url,token};localStorage.setItem("pcc-api-config",JSON.stringify(apiConfig));
+  $("apiSetupNotice").textContent="Подключение сохранено. Модель: "+health.model;
+  $("chatConnection").textContent="Тренер готов к работе";
+  setTimeout(()=>$("apiSetupModal").style.display="none",900);
+ }catch(error){$("apiSetupNotice").textContent="Не удалось подключиться: "+error.message}
+ finally{$("testApi").disabled=false}
+};
 async function sendCoachMessage(text){
  const message=text.trim();if(!message)return;
  addChatMessage("user",message);$("chatInput").value="";$("sendChat").disabled=true;
- $("chatConnection").textContent="Тренер обрабатывает сообщение…";
- const context={fen:game.fen(),pgn:game.pgn(),history:game.history(),playerColor,topic:"chess coaching",messages:chatHistory.slice(-20)};
+ if(!apiConfig?.url||!apiConfig?.token){
+  addChatMessage("coach","Сервер тренера ещё не подключён. Нажмите «Настроить подключение» и укажите адрес Worker и код доступа. Инструкция по публикации backend находится в файле AI-BACKEND-SETUP.md в вашем GitHub-репозитории.");
+  $("chatConnection").textContent="Требуется настройка сервера";$("sendChat").disabled=false;return;
+ }
+ $("chatConnection").textContent="Тренер анализирует позицию и готовит ответ…";
+ const profile={
+  targetRating:saved.mentor?.target||1500,
+  recentEngineGames:(saved.games||[]).slice(0,12).map(g=>({result:g.result,color:g.color,date:g.date,pgn:g.pgn})),
+  importedSummary:(saved.imports||[]).slice(0,20).map(g=>({result:g.result,opponent:g.opponent,date:g.date,rating:g.rating})),
+  mentorAttempts:(saved.mentor?.attempts||[]).slice(0,30),
+  notes:saved.trainingNotes||""
+ };
+ const context={
+  fen:game.fen(),pgn:game.pgn(),history:game.history(),playerColor,
+  messages:chatHistory.slice(-18),
+  profile:JSON.stringify(profile)
+ };
  try{
-  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,context})});
-  if(!response.ok)throw new Error("Сервер тренера пока не подключён ("+response.status+").");
+  const response=await fetch(apiConfig.url+"/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiConfig.token},
+   body:JSON.stringify({message,context})
+  });
   const data=await response.json();
-  if(!data.reply)throw new Error("Сервер вернул пустой ответ.");
-  addChatMessage("coach",data.reply);$("chatConnection").textContent="Тренер на связи";
+  if(!response.ok)throw new Error(data.error||("Ошибка сервера "+response.status));
+  if(!data.reply)throw new Error("Сервер не вернул ответ.");
+  addChatMessage("coach",data.reply);
+  if(data.engine?.unavailable)$("chatConnection").textContent="Тренер на связи · Stockfish временно недоступен";
+  else $("chatConnection").textContent="Тренер на связи · позиция проверена Stockfish";
  }catch(error){
-  addChatMessage("coach","Сообщение сохранено в истории, но я пока не могу ответить: AI-сервис не подключён. Для настоящего диалога нужен защищённый backend с языковой моделью. Ключ API нельзя размещать в браузере или GitHub Pages.\n\nПозиция, которую вы хотели обсудить, сохранена на доске. После подключения backend этот чат сможет передавать тренеру FEN и PGN партии.");
-  $("chatConnection").textContent="Ожидается подключение AI-сервера";
+  addChatMessage("coach","Не удалось получить ответ: "+error.message+"\n\nПроверьте адрес сервера, код доступа и настройки Worker.");
+  $("chatConnection").textContent="Ошибка подключения";
  }finally{$("sendChat").disabled=false}
 }
 $("sendChat").onclick=()=>sendCoachMessage($("chatInput").value);
 $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendCoachMessage($("chatInput").value)}});
-$("askPosition").onclick=()=>sendCoachMessage("Разбери текущую позицию. Не называй сразу лучший ход: сначала задай мне вопросы, которые помогут самостоятельно найти план.");
+$("askPosition").onclick=()=>sendCoachMessage("Разбери текущую позицию. Не называй сразу лучший ход: сначала помоги мне самостоятельно найти угрозы и кандидаты ходов.");
 $("askLastMove").onclick=()=>sendCoachMessage("Помоги оценить последний ход в моей партии. Какие угрозы и идеи мне следовало проверить?");
-$("askTraining").onclick=()=>sendCoachMessage("Составь для меня персональный план тренировок с учётом моего уровня около 800 Elo. Хочу понять, над чем работать в первую очередь.");
+$("askTraining").onclick=()=>sendCoachMessage("Составь персональный план тренировок на ближайшие 4 недели с учётом моего уровня около 800 Elo и истории занятий. Укажи приоритеты и конкретные упражнения.");
+if(apiConfig?.url)$("chatConnection").textContent="Адрес сервера сохранён · проверка при первом сообщении";
 
 </script>
 </body>
