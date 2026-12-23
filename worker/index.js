@@ -121,10 +121,13 @@ export default {
     ].join("\n\n");
 
     const input = history.length
-      ? [...history, { role: "user", content: "Контекст позиции и партии для текущего вопроса:\n" + contextNote }]
-      : [{ role: "user", content: message + "\n\n" + contextNote }];
-    if (history.length && input[input.length - 2]?.role === "user" && input[input.length - 2].content === message) {
-      input.pop();
+      ? history
+      : [{ role: "user", content: message }];
+    const last = input[input.length - 1];
+    if (last && last.role === "user") {
+      last.content += "\n\nКонтекст позиции и партии для текущего вопроса:\n" + contextNote;
+    } else {
+      input.push({ role: "user", content: message + "\n\n" + contextNote });
     }
 
     let aiResponse;
