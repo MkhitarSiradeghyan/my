@@ -55,6 +55,24 @@
   </div>
   <div class="box"><strong>Ходы</strong><div class="move-list" id="moveList">Пока нет ходов. Сделайте первый ход.</div></div>
  </section>
+
+ <section class="panel chat-panel" aria-label="Чат с шахматным тренером">
+  <div class="chat-head">
+   <h2>Ваш личный тренер</h2>
+   <p>Обсуждайте позиции, партии, планы и ошибки. Тренер помогает думать, а не просто называет лучший ход.</p>
+   <div class="chat-status"><i class="dot"></i><span id="chatConnection">Чат готов · подключение AI пока не настроено</span></div>
+   <div class="chat-tools">
+    <button id="askPosition">Разобрать позицию</button><button id="askLastMove">Обсудить последний ход</button><button id="askTraining">План тренировок</button>
+   </div>
+  </div>
+  <div class="chat-messages" id="chatMessages" aria-live="polite">
+   <div class="chat-message coach"><span class="who">Тренер</span><div>Здесь будет наша шахматная работа: разбор ваших партий, поиск повторяющихся ошибок и занятия по дебюту, миттельшпилю и эндшпилю. Начнём с позиции или с вопроса, который сейчас важнее всего.</div></div>
+  </div>
+  <div class="chat-compose">
+   <textarea id="chatInput" rows="3" placeholder="Напишите тренеру: что хотите разобрать или какой вопрос вас беспокоит…"></textarea>
+   <div class="chat-actions"><span class="small">Позиция с доски будет приложена к сообщению.</span><button class="primary" id="sendChat">Отправить</button></div>
+  </div>
+ </section>
  <aside class="panel legacy-panel">
   <nav class="tabs">
    <button class="tab active" data-tab="coach">Coach</button>
