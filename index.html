@@ -1,32 +1,61 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101713">
-<title>Personal Chess Coach</title>
+<title>Личный шахматный тренер</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1411;--panel:#151f1a;--panel2:#1b2922;--line:#2b3a31;--text:#edf4ee;--muted:#94a79a;--green:#9bc6a5;--accent:#d2efb3;--danger:#e58b83;--light:#e9eddf;--dark:#72917b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#1c3025 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:10px;background:#24352b;color:var(--text);padding:10px 14px;transition:.15s}button:hover{border-color:#789a80;background:#2b4032}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:#17221a;border-color:var(--accent);font-weight:700}.primary:hover{background:#e4f7cc}.quiet{background:transparent}.danger{color:#ffd3ce}.app{max-width:1400px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:var(--accent);color:#17221a;display:grid;place-items:center;font-size:25px}.brand h1{font-size:19px;margin:0;letter-spacing:-.4px}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#8bc79a;display:inline-block}.layout{display:grid;grid-template-columns:minmax(300px,650px) minmax(320px,1fr);gap:20px;align-items:start}.panel{background:linear-gradient(145deg,rgba(28,42,33,.97),rgba(18,28,22,.98));border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 12px 36px #0002}.boardpanel{padding:18px}.boardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.boardhead h2,.section h2{font-size:15px;margin:0}.sub{font-size:12px;color:var(--muted)}.boardwrap{width:100%;max-width:610px;margin:auto;aspect-ratio:1;position:relative}.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;height:100%;border:5px solid #29382f;border-radius:7px;overflow:hidden;box-shadow:0 12px 32px #0005}.sq{border:0;border-radius:0;padding:0;display:grid;place-items:center;position:relative;font-size:clamp(25px,5vw,53px);line-height:1;user-select:none}.sq.light{background:var(--light);color:#18231b}.sq.dark{background:var(--dark);color:#17251b}.sq.selected{box-shadow:inset 0 0 0 4px #f3d36d}.sq.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#243b2c66}.sq.capture:after{content:"";position:absolute;inset:4px;border:4px solid #b65b52;border-radius:50%;background:transparent}.sq.last{background:#c6c978}.piece{filter:drop-shadow(0 1px 1px #0004);pointer-events:none}.coords{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}.coords span{font-size:10px;font-weight:700;opacity:.8;padding:2px 4px}.coords .file{align-self:end;justify-self:end}.coords .rank{align-self:start;justify-self:start}.boardtools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.boardtools button{flex:1;min-width:88px}.turnline{display:flex;justify-content:space-between;gap:12px;margin:13px 0 0;color:var(--muted);font-size:13px}.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px;overflow:auto}.tab{padding:8px 12px;background:transparent;border-color:transparent;color:var(--muted);white-space:nowrap}.tab.active{background:#2b3b30;border-color:#405647;color:var(--text)}.section{display:none}.section.active{display:block}.section h2{margin:0 0 4px}.section p{color:var(--muted);font-size:13px;margin:4px 0 13px}.field{display:flex;gap:8px;margin:10px 0}.field input,.field select,.section textarea{min-width:0;width:100%;background:#0e1712;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 11px;outline:none}.field input:focus,.section textarea:focus{border-color:#86a88d}.field button{white-space:nowrap}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat{background:#0e1712;border:1px solid var(--line);padding:11px;border-radius:11px}.stat b{display:block;font-size:21px}.stat span{color:var(--muted);font-size:11px}.box{background:#0e1712;border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px}.box strong{font-size:13px}.box p{margin:5px 0 0}.move-list{max-height:210px;overflow:auto;font:13px/1.9 ui-monospace,monospace;color:#dbe6dc}.move-list span{display:inline-block;padding:1px 4px;border-radius:4px}.move-list .current{background:#405c48;color:#fff}.enginebar{height:8px;background:#e7e8df;border-radius:20px;overflow:hidden;margin:9px 0}.enginebar div{height:100%;background:#26372d;width:50%;transition:width .4s}.hint{border-left:3px solid var(--accent);padding-left:11px;margin:10px 0;color:#dce8dc;font-size:13px}.small{font-size:11px;color:var(--muted)}.games{display:flex;flex-direction:column;gap:8px;margin-top:10px}.gameitem{padding:10px;background:#0e1712;border:1px solid var(--line);border-radius:10px;display:flex;justify-content:space-between;gap:10px;align-items:center}.gameitem b{font-size:13px}.gameitem span{font-size:11px;color:var(--muted)}.gameitem button{padding:6px 9px;font-size:12px}.notice{padding:10px 12px;border-radius:10px;background:#27372c;color:#dcebdc;font-size:12px;margin:10px 0}.notice.error{background:#402825;color:#ffd8d2}.notice.warn{background:#3c3523;color:#f3e2b8}.footer{margin:20px 0 4px;text-align:center;color:#738579;font-size:11px}.modalback{display:none;position:fixed;inset:0;background:#0009;z-index:10;align-items:center;justify-content:center;padding:18px}.modal{max-width:480px;width:100%;background:#17231b;border:1px solid var(--line);border-radius:16px;padding:20px}.modal h3{margin:0 0 8px}.modal p{color:var(--muted);font-size:13px}.modal .field{margin-top:14px}.close{float:right}.loading{opacity:.65;pointer-events:none}@media(max-width:900px){.layout{grid-template-columns:1fr}.boardwrap{max-width:590px}.app{padding:13px}.panel{padding:13px}}@media(max-width:480px){.top{align-items:flex-start}.brand h1{font-size:16px}.status{font-size:10px}.boardpanel{padding:10px}.board{border-width:3px}.stats{gap:5px}.stat{padding:8px}.stat b{font-size:18px}}
+
+/* Russian chat-first layout */
+.layout{grid-template-columns:minmax(280px,560px) minmax(320px,1fr);align-items:stretch}
+.legacy-panel{display:none!important}
+.boardwrap{width:min(100%,610px);aspect-ratio:1/1}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;height:100%;aspect-ratio:1/1}
+.sq{width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;font-size:clamp(22px,4.6vw,48px);overflow:hidden}
+.sq .piece{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;line-height:1;font-size:1em}
+.chat-panel{display:flex;flex-direction:column;min-height:660px;max-height:calc(100vh - 110px);padding:0;overflow:hidden}
+.chat-head{padding:19px 20px 14px;border-bottom:1px solid var(--line)}
+.chat-head h2{font-size:17px;margin:0 0 4px}
+.chat-head p{margin:0;color:var(--muted);font-size:12px}
+.chat-status{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:11px;color:#e6c78b}
+.chat-status .dot{background:#d5ad65}
+.chat-messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:13px}
+.chat-message{max-width:92%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#101a14;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-message.user{align-self:flex-end;background:#293b2e;border-color:#405a46}
+.chat-message.coach{align-self:flex-start}
+.chat-message .who{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.chat-compose{padding:13px 15px;border-top:1px solid var(--line);background:#121c16}
+.chat-compose textarea{width:100%;resize:vertical;min-height:76px;max-height:180px;background:#0b130e;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;outline:none;font:inherit}
+.chat-compose textarea:focus{border-color:#86a88d}
+.chat-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px}
+.chat-actions .small{max-width:70%}
+.chat-actions button{min-width:112px}
+.chat-tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.chat-tools button{font-size:12px;padding:7px 10px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.chat-panel{min-height:520px;max-height:72vh}.boardwrap{max-width:590px}}
+@media(max-width:480px){.chat-panel{min-height:480px}.chat-head{padding:15px}.chat-messages{padding:12px}.chat-compose{padding:10px}.sq{font-size:clamp(20px,8vw,39px)}}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top">
- <div class="brand"><div class="logo">♞</div><div><h1>Personal Chess Coach</h1><p>Your private chess training room</p></div></div>
- <div class="status"><i class="dot"></i><span id="engineStatus">Engine service ready to connect</span></div>
+ <div class="brand"><div class="logo">♞</div><div><h1>Личный шахматный тренер</h1><p>Ваше пространство для шахматной подготовки</p></div></div>
+ <div class="status"><i class="dot"></i><span id="engineStatus">Движок готов к подключению</span></div>
 </header>
 <main class="layout">
  <section class="panel boardpanel">
-  <div class="boardhead"><div><h2 id="gameTitle">Play vs Stockfish</h2><div class="sub" id="gameSub">You play White · Engine plays Black</div></div><button class="quiet" id="newGame">New game ↻</button></div>
+  <div class="boardhead"><div><h2 id="gameTitle">Шахматная доска</h2><div class="sub" id="gameSub">Вы играете белыми · Stockfish — чёрными</div></div><button class="quiet" id="newGame">Новая партия ↻</button></div>
   <div class="boardwrap"><div class="board" id="board" aria-label="Chess board"></div></div>
-  <div class="turnline"><span id="turnLabel">White to move</span><span id="gameResult">Game in progress</span></div>
+  <div class="turnline"><span id="turnLabel">Ход белых</span><span id="gameResult">Партия продолжается</span></div>
   <div class="boardtools">
-   <button id="undoBtn">↶ Undo</button><button id="flipBtn">⇅ Flip</button><button id="hintBtn">Get a hint</button><button id="analyzeBtn" class="primary">Analyze position</button>
+   <button id="undoBtn">↶ Отменить</button><button id="flipBtn">⇅ Перевернуть</button><button id="hintBtn">Подсказка</button><button id="analyzeBtn" class="primary">Анализ позиции</button>
   </div>
-  <div class="box"><strong>Moves</strong><div class="move-list" id="moveList">No moves yet. Make your first move.</div></div>
+  <div class="box"><strong>Ходы</strong><div class="move-list" id="moveList">Пока нет ходов. Сделайте первый ход.</div></div>
  </section>
- <aside class="panel">
+ <aside class="panel legacy-panel">
   <nav class="tabs">
    <button class="tab active" data-tab="coach">Coach</button>
    <button class="tab" data-tab="profile">Chess.com</button>
@@ -103,7 +132,7 @@
   </section>
  </aside>
 </main>
-<div class="footer">Personal Chess Coach · Private prototype · Engine: Stockfish 17.1 via StockfishOnline</div>
+<div class="footer">Личный шахматный тренер · Stockfish 17.1</div>
 </div>
 <div class="modalback" id="modal">
  <div class="modal"><button class="close quiet" id="closeModal">✕</button><h3 id="modalTitle">New game</h3><p id="modalText">Start a new game?</p><div class="field"><button class="primary" id="confirmModal">Continue</button></div></div>
@@ -321,7 +350,39 @@ $("revealMentor").onclick=()=>{
 };
 renderMentorStats();
 
-renderProgress();newGame();
+renderProgress();newGame();\n
+/* Chat-first Russian interface. The protected AI endpoint must be deployed separately. */
+const chatHistory=JSON.parse(localStorage.getItem("pcc-chat")||"[]");
+function addChatMessage(role,text,save=true){
+ const host=$("chatMessages"),node=document.createElement("div");
+ node.className="chat-message "+(role==="user"?"user":"coach");
+ const who=document.createElement("span");who.className="who";who.textContent=role==="user"?"Вы":"Тренер";
+ const body=document.createElement("div");body.textContent=text;node.append(who,body);host.append(node);host.scrollTop=host.scrollHeight;
+ if(save){chatHistory.push({role,text});while(chatHistory.length>80)chatHistory.shift();localStorage.setItem("pcc-chat",JSON.stringify(chatHistory))}
+}
+chatHistory.forEach(m=>addChatMessage(m.role,m.text,false));
+async function sendCoachMessage(text){
+ const message=text.trim();if(!message)return;
+ addChatMessage("user",message);$("chatInput").value="";$("sendChat").disabled=true;
+ $("chatConnection").textContent="Тренер обрабатывает сообщение…";
+ const context={fen:game.fen(),pgn:game.pgn(),history:game.history(),playerColor,topic:"chess coaching",messages:chatHistory.slice(-20)};
+ try{
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,context})});
+  if(!response.ok)throw new Error("Сервер тренера пока не подключён ("+response.status+").");
+  const data=await response.json();
+  if(!data.reply)throw new Error("Сервер вернул пустой ответ.");
+  addChatMessage("coach",data.reply);$("chatConnection").textContent="Тренер на связи";
+ }catch(error){
+  addChatMessage("coach","Сообщение сохранено в истории, но я пока не могу ответить: AI-сервис не подключён. Для настоящего диалога нужен защищённый backend с языковой моделью. Ключ API нельзя размещать в браузере или GitHub Pages.\n\nПозиция, которую вы хотели обсудить, сохранена на доске. После подключения backend этот чат сможет передавать тренеру FEN и PGN партии.");
+  $("chatConnection").textContent="Ожидается подключение AI-сервера";
+ }finally{$("sendChat").disabled=false}
+}
+$("sendChat").onclick=()=>sendCoachMessage($("chatInput").value);
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendCoachMessage($("chatInput").value)}});
+$("askPosition").onclick=()=>sendCoachMessage("Разбери текущую позицию. Не называй сразу лучший ход: сначала задай мне вопросы, которые помогут самостоятельно найти план.");
+$("askLastMove").onclick=()=>sendCoachMessage("Помоги оценить последний ход в моей партии. Какие угрозы и идеи мне следовало проверить?");
+$("askTraining").onclick=()=>sendCoachMessage("Составь для меня персональный план тренировок с учётом моего уровня около 800 Elo. Хочу понять, над чем работать в первую очередь.");
+
 </script>
 </body>
 </html>
