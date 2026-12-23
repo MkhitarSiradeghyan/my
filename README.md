@@ -23,3 +23,10 @@ This is a working personal prototype, not yet a multi-user platform. Data is sto
 
 ## Licensing
 The application source in this repository is MIT licensed. StockfishOnline is an external service using Stockfish; see its documentation and terms: https://stockfish.online/docs.php. chess.js is MIT licensed.
+
+
+## Русскоязычный AI-тренер
+
+Интерфейс: https://mkhitarsiradeghyan.github.io/my/
+
+Для включения AI-чата следуйте инструкции [AI-BACKEND-SETUP.md](AI-BACKEND-SETUP.md). Backend работает на Cloudflare Workers, использует OpenAI Responses API и Stockfish для анализа текущей позиции. Секреты задаются через GitHub Actions Secrets и не хранятся в браузере.
